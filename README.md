@@ -91,3 +91,70 @@
 - [dbdiagram.io](https://dbdiagram.io) — проектирование ER-диаграмм
 - [Postman](https://www.postman.com) — тестирование API
 - [Docker — Getting Started](https://docs.docker.com/get-started/)
+
+## My Project
+
+### Survey API
+
+REST API сервис для создания опросов и голосований.
+
+### Описание проекта
+
+Сервис позволяет пользователям:
+- создавать опросы
+- добавлять вопросы разных типов
+- публиковать опросы
+- проходить опросы
+- просматривать результаты и аналитику
+
+### Технологический стек
+
+- PHP
+- Laravel
+- PostgreSQL
+- Docker
+
+### Этап
+
+Checkpoint 1 — проектирование и старт
+
+## API Endpoints
+
+### Auth
+
+POST /auth/register  
+POST /auth/login  
+
+### Surveys
+
+GET /surveys  
+POST /surveys  
+GET /surveys/{id}  
+PUT /surveys/{id}  
+DELETE /surveys/{id}  
+
+### Questions
+
+POST /surveys/{id}/questions  
+PUT /questions/{id}  
+DELETE /questions/{id}  
+
+### Options
+
+POST /questions/{id}/options  
+PUT /options/{id}  
+DELETE /options/{id}  
+
+### Survey Lifecycle
+
+POST /surveys/{id}/publish  
+POST /surveys/{id}/close  
+
+### Responses
+
+GET /surveys/{id}/take  
+POST /surveys/{id}/responses  
+
+### Analytics
+
+GET /surveys/{id}/results
