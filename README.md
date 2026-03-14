@@ -1,55 +1,52 @@
 # Survey API
 
-REST API сервиса опросов и голосований для преддипломной практики по бэкенд-разработке.
+REST API сервиса опросов и голосований на `PHP + Laravel + PostgreSQL + Docker`.
 
-## О проекте
+## Возможности
 
-Survey API позволяет:
-
-- регистрировать и авторизовывать пользователей;
-- создавать опросы и управлять их жизненным циклом;
-- добавлять вопросы типов `single_choice`, `multiple_choice`, `text`;
-- проходить опубликованные опросы;
-- собирать аналитику по результатам;
-- экспортировать результаты в JSON.
-
-Один и тот же пользователь может одновременно быть автором своих опросов и респондентом в чужих.
+- JWT-аутентификация: регистрация, вход, профиль текущего пользователя.
+- CRUD опросов с авторским доступом.
+- CRUD вопросов и вариантов ответов.
+- Жизненный цикл опроса: `draft -> published -> closed`.
+- Прохождение опубликованных опросов с валидацией ответов по типам вопросов.
+- Защита от повторного прохождения одним пользователем.
+- Аналитика по результатам опроса.
+- Экспорт результатов в JSON.
+- Пагинация списка опросов.
+- Фильтрация: `my`, `active`, `closed`.
+- Сортировка: по дате создания и по количеству ответов.
 
 ## Предметная область
 
-Система работает со следующими сущностями:
+Основные сущности:
 
-- `users` — пользователи системы;
-- `surveys` — опросы;
-- `questions` — вопросы внутри опроса;
-- `question_options` — варианты ответов для вопросов с выбором;
-- `survey_responses` — факт прохождения опроса пользователем;
-- `answers` — конкретные ответы респондента.
+- `users`
+- `surveys`
+- `questions`
+- `question_options`
+- `survey_responses`
+- `answers`
+
+Типы вопросов:
+
+- `single_choice`
+- `multiple_choice`
+- `text`
 
 Статусы опроса:
 
-- `draft` — черновик, структуру можно менять;
-- `published` — опубликован, доступен для прохождения;
-- `closed` — закрыт, новые ответы не принимаются.
+- `draft`
+- `published`
+- `closed`
 
-## Роли и доступ
+## Стек
 
-- Гость может только зарегистрироваться и войти.
-- Аутентифицированный пользователь может создавать опросы.
-- Автор управляет только своими опросами и видит аналитику только по ним.
-- Респондент может пройти опубликованный опрос только один раз.
-
-Подробная матрица доступа: [docs/roles-and-permissions.md](docs/roles-and-permissions.md)
-
-## Технологический стек
-
-- PHP 8.2+
+- PHP 8.2
 - Laravel 12
-- PostgreSQL
-- JWT-аутентификация
+- PostgreSQL 16
 - Docker / Docker Compose
 - PHPUnit
-- OpenAPI / Swagger
+- OpenAPI 3.0
 
 ## Структура репозитория
 
@@ -61,29 +58,33 @@ Survey API позволяет:
 |   |-- database-schema.md
 |   |-- er-diagram.dbml
 |   |-- er-diagram.png
+|   |-- openapi.yaml
 |   |-- project-audit.md
 |   `-- roles-and-permissions.md
+|-- docker/
+|   `-- app-entrypoint.sh
 |-- src/
 |   |-- app/
 |   |-- bootstrap/
 |   |-- config/
 |   |-- database/
 |   |-- public/
-|   |-- resources/
 |   |-- routes/
 |   `-- tests/
-`-- projects/
+|-- Dockerfile
+`-- docker-compose.yml
 ```
 
-## Документы checkpoint 1
+## Документация
 
-- Аудит и рабочий план: [docs/project-audit.md](docs/project-audit.md)
-- ER-диаграмма: `docs/er-diagram.png`
-- Описание схемы БД: [docs/database-schema.md](docs/database-schema.md)
-- Матрица ролей: [docs/roles-and-permissions.md](docs/roles-and-permissions.md)
+- ER-диаграмма: [docs/er-diagram.png](docs/er-diagram.png)
+- Схема БД: [docs/database-schema.md](docs/database-schema.md)
+- Роли и доступ: [docs/roles-and-permissions.md](docs/roles-and-permissions.md)
 - API-контракт: [docs/api-contract.md](docs/api-contract.md)
+- OpenAPI: [docs/openapi.yaml](docs/openapi.yaml)
+- Аудит и план доработки: [docs/project-audit.md](docs/project-audit.md)
 
-## Список API-эндпоинтов
+## Основные эндпоинты
 
 ### Auth
 
@@ -98,6 +99,8 @@ Survey API позволяет:
 - `GET /api/surveys/{id}`
 - `PUT /api/surveys/{id}`
 - `DELETE /api/surveys/{id}`
+- `POST /api/surveys/{id}/publish`
+- `POST /api/surveys/{id}/close`
 
 ### Questions
 
@@ -111,11 +114,6 @@ Survey API позволяет:
 - `PUT /api/options/{id}`
 - `DELETE /api/options/{id}`
 
-### Survey lifecycle
-
-- `POST /api/surveys/{id}/publish`
-- `POST /api/surveys/{id}/close`
-
 ### Responses
 
 - `GET /api/surveys/{id}/take`
@@ -126,36 +124,110 @@ Survey API позволяет:
 - `GET /api/surveys/{id}/results`
 - `GET /api/surveys/{id}/results/export`
 
-## Как запустить
+## Запуск через Docker
 
-На текущем этапе репозиторий приведён к завершённому checkpoint 1: документация и миграции подготовлены, но прикладная логика API, JWT, Docker и тесты ещё находятся в реализации.
+### Требования
 
-Базовые команды для Laravel-проекта в `src/`:
+- Docker Desktop или совместимый Docker Engine
+- Docker Compose
+
+### Команда запуска
+
+```bash
+docker-compose up --build
+```
+
+После старта:
+
+- API будет доступен по адресу `http://localhost:8000`
+- PostgreSQL будет доступен на порту `5432`
+- миграции будут выполнены автоматически
+- сиды будут загружены автоматически
+
+### Тестовые данные после сидирования
+
+- автор: `author@example.com`
+- респондент: `respondent@example.com`
+- пароль у тестовых пользователей: `password`
+
+## Локальный запуск без Docker
+
+Нужны PHP 8.2+, Composer, PostgreSQL и расширения:
+
+- `pdo_pgsql`
+- `mbstring`
+- `xml`
+- `zip`
+- `bcmath`
+
+Команды:
 
 ```bash
 cd src
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate
+php artisan migrate --force
+php artisan db:seed --force
 php artisan serve
 ```
 
-Для целевого сценария проект будет запускаться через Docker Compose с PostgreSQL после завершения следующих этапов.
+## Миграции и сиды
 
-## Статус реализации
+```bash
+cd src
+php artisan migrate
+php artisan db:seed
+```
 
-### Уже выполнено
+## Запуск тестов
 
-- проведён аудит текущего состояния репозитория;
-- описана предметная область и целевая архитектура;
-- оформлены ER-диаграмма, схема БД, роли и API-контракт;
-- добавлены миграции основных сущностей Survey API.
+Локально:
 
-### В работе
+```bash
+cd src
+php artisan test
+```
 
-- JWT-аутентификация;
-- CRUD опросов, вопросов и вариантов;
-- жизненный цикл опросов и прохождение;
-- аналитика и экспорт;
-- тесты, OpenAPI и Docker.
+В контейнере:
+
+```bash
+docker-compose exec app php artisan test
+```
+
+## Основные сценарии проверки
+
+1. Зарегистрировать пользователя через `POST /api/auth/register`.
+2. Получить JWT через `POST /api/auth/login`.
+3. Создать `draft`-опрос.
+4. Добавить вопросы и варианты.
+5. Опубликовать опрос.
+6. Пройти опрос другим пользователем.
+7. Проверить, что повторное прохождение возвращает `409 Conflict`.
+8. Получить аналитику и экспорт JSON.
+
+## Автотесты
+
+В проекте добавлены тесты на:
+
+- валидацию `single_choice`;
+- валидацию `multiple_choice`;
+- валидацию `text`;
+- защиту от повторного прохождения;
+- запрет редактирования опубликованного опроса.
+
+## Важные замечания по текущему окружению разработки
+
+В текущем локальном окружении, в котором выполнялась доработка репозитория, отсутствовали:
+
+- `pdo_sqlite`
+- `pdo_pgsql`
+- `mbstring`
+- Docker CLI
+
+Поэтому локально не удалось фактически выполнить миграции, тесты и `docker-compose up` именно в этой среде. Для закрытия этого риска в репозиторий добавлены:
+
+- Dockerfile с нужными PHP-расширениями;
+- `docker-compose.yml` с PostgreSQL;
+- entrypoint со стартовой миграцией и сидированием;
+- конфигурация контейнера для запуска тестов.
