@@ -21,6 +21,7 @@ class SurveyResource extends JsonResource
             'closed_at' => $this->closed_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+            'responses_count' => $this->whenCounted('responses'),
             'author' => UserResource::make($this->whenLoaded('author')),
             'questions' => QuestionResource::collection($this->whenLoaded('questions')),
         ];

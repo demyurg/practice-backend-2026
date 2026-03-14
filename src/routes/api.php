@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\QuestionOptionController;
+use App\Http\Controllers\Api\SurveyAnalyticsController;
 use App\Http\Controllers\Api\SurveyLifecycleController;
 use App\Http\Controllers\Api\SurveyResponseController;
 use App\Http\Controllers\Api\SurveyController;
@@ -37,4 +38,7 @@ Route::middleware('jwt.auth')->group(function (): void {
 
     Route::get('surveys/{survey}/take', [SurveyResponseController::class, 'take']);
     Route::post('surveys/{survey}/responses', [SurveyResponseController::class, 'store']);
+
+    Route::get('surveys/{survey}/results', [SurveyAnalyticsController::class, 'results']);
+    Route::get('surveys/{survey}/results/export', [SurveyAnalyticsController::class, 'export']);
 });

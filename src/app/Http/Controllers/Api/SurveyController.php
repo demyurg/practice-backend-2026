@@ -20,10 +20,35 @@ class SurveyController extends Controller
 
     public function index(Request $request)
     {
-        $surveys = Survey::query()
+        $query = Survey::query()
             ->with('author')
             ->visibleTo($request->user())
-            ->orderByDesc('created_at')
+            ->withCount('responses');
+
+        $filter = $request->string('filter')->value();
+
+        if ($filter === 'my') {
+            $query->where('author_id', $request->user()->id);
+        }
+
+        if ($filter === 'active') {
+            $query->where('status', 'published');
+        }
+
+        if ($filter === 'closed') {
+            $query->where('status', 'closed');
+        }
+
+        $sort = $request->string('sort', '-created_at')->value();
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $field = ltrim($sort, '-');
+
+        if (! in_array($field, ['created_at', 'responses_count'], true)) {
+            $field = 'created_at';
+        }
+
+        $surveys = $query
+            ->orderBy($field, $direction)
             ->paginate((int) $request->integer('per_page', 15));
 
         return ApiResponse::success(
