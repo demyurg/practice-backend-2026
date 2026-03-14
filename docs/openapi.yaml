@@ -1,0 +1,503 @@
+openapi: 3.0.3
+info:
+  title: Survey API
+  version: 1.0.0
+  description: |
+    REST API сервиса опросов и голосований.
+
+    Документ описывает основные сценарии:
+    - JWT-аутентификация
+    - управление опросами
+    - управление вопросами и вариантами
+    - публикация и закрытие опросов
+    - прохождение опросов
+    - аналитика и экспорт результатов
+servers:
+  - url: http://localhost:8000/api
+    description: Локальный запуск Laravel
+tags:
+  - name: Auth
+  - name: Surveys
+  - name: Questions
+  - name: Options
+  - name: Responses
+  - name: Analytics
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiEnvelope:
+      type: object
+      properties:
+        message:
+          type: string
+        data:
+          nullable: true
+        meta:
+          type: object
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+    QuestionOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        position:
+          type: integer
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        type:
+          type: string
+          enum: [single_choice, multiple_choice, text]
+        position:
+          type: integer
+        is_required:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+    Survey:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published, closed]
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        responses_count:
+          type: integer
+        author:
+          $ref: '#/components/schemas/User'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+    RegisterRequest:
+      type: object
+      required: [name, email, password, password_confirmation]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        password_confirmation:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    SurveyPayload:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+    QuestionPayload:
+      type: object
+      required: [text, type, position]
+      properties:
+        text:
+          type: string
+        type:
+          type: string
+          enum: [single_choice, multiple_choice, text]
+        position:
+          type: integer
+        is_required:
+          type: boolean
+          default: true
+    OptionPayload:
+      type: object
+      required: [label, position]
+      properties:
+        label:
+          type: string
+        position:
+          type: integer
+    SurveyResponsePayload:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [question_id]
+            properties:
+              question_id:
+                type: integer
+              option_ids:
+                type: array
+                items:
+                  type: integer
+              text_answer:
+                type: string
+  parameters:
+    SurveyId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+    QuestionId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+    OptionId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Регистрация пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Пользователь зарегистрирован
+        '422':
+          description: Ошибка валидации
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Вход пользователя
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Успешный вход
+        '401':
+          description: Неверные учётные данные
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Текущий пользователь
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Профиль текущего пользователя
+        '401':
+          description: JWT отсутствует или невалиден
+  /surveys:
+    get:
+      tags: [Surveys]
+      summary: Список опросов
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: filter
+          schema:
+            type: string
+            enum: [my, active, closed]
+        - in: query
+          name: sort
+          schema:
+            type: string
+            example: -created_at
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Список получен
+    post:
+      tags: [Surveys]
+      summary: Создать опрос
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SurveyPayload'
+      responses:
+        '201':
+          description: Опрос создан
+  /surveys/{id}:
+    get:
+      tags: [Surveys]
+      summary: Получить опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: Опрос получен
+    put:
+      tags: [Surveys]
+      summary: Обновить опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SurveyPayload'
+      responses:
+        '200':
+          description: Опрос обновлён
+        '409':
+          description: Опрос уже опубликован или закрыт
+    delete:
+      tags: [Surveys]
+      summary: Удалить опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '204':
+          description: Опрос удалён
+  /surveys/{id}/questions:
+    post:
+      tags: [Questions]
+      summary: Добавить вопрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionPayload'
+      responses:
+        '201':
+          description: Вопрос добавлен
+        '409':
+          description: Структуру опубликованного опроса менять нельзя
+  /questions/{id}:
+    put:
+      tags: [Questions]
+      summary: Изменить вопрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionPayload'
+      responses:
+        '200':
+          description: Вопрос обновлён
+    delete:
+      tags: [Questions]
+      summary: Удалить вопрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      responses:
+        '204':
+          description: Вопрос удалён
+  /questions/{id}/options:
+    post:
+      tags: [Options]
+      summary: Добавить вариант ответа
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuestionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionPayload'
+      responses:
+        '201':
+          description: Вариант добавлен
+        '409':
+          description: Для text-вопроса варианты запрещены
+  /options/{id}:
+    put:
+      tags: [Options]
+      summary: Изменить вариант ответа
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OptionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptionPayload'
+      responses:
+        '200':
+          description: Вариант обновлён
+    delete:
+      tags: [Options]
+      summary: Удалить вариант ответа
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OptionId'
+      responses:
+        '204':
+          description: Вариант удалён
+  /surveys/{id}/publish:
+    post:
+      tags: [Surveys]
+      summary: Опубликовать опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: Опрос опубликован
+        '409':
+          description: Переход статуса запрещён или структура неполная
+  /surveys/{id}/close:
+    post:
+      tags: [Surveys]
+      summary: Закрыть опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: Опрос закрыт
+        '409':
+          description: Закрыть можно только опубликованный опрос
+  /surveys/{id}/take:
+    get:
+      tags: [Responses]
+      summary: Получить опрос для прохождения
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: Опрос готов к прохождению
+        '409':
+          description: Опрос не опубликован или уже закрыт
+  /surveys/{id}/responses:
+    post:
+      tags: [Responses]
+      summary: Отправить ответы на опрос
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SurveyResponsePayload'
+      responses:
+        '201':
+          description: Ответы сохранены
+        '409':
+          description: Повторное прохождение или неверный статус опроса
+        '422':
+          description: Ошибка валидации ответов
+  /surveys/{id}/results:
+    get:
+      tags: [Analytics]
+      summary: Получить аналитику по опросу
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: Аналитика получена
+        '403':
+          description: Доступно только автору опроса
+  /surveys/{id}/results/export:
+    get:
+      tags: [Analytics]
+      summary: Экспорт результатов в JSON
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SurveyId'
+      responses:
+        '200':
+          description: JSON-экспорт результатов
