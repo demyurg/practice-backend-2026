@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: survey-api-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      APP_LOCALE: ru
+      APP_FALLBACK_LOCALE: ru
+      APP_FAKER_LOCALE: ru_RU
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: survey_api
+      DB_USERNAME: survey_user
+      DB_PASSWORD: survey_password
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      JWT_SECRET: survey-local-jwt-secret
+      RUN_SEEDERS: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/var/www/html
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: survey-api-db
+    environment:
+      POSTGRES_DB: survey_api
+      POSTGRES_USER: survey_user
+      POSTGRES_PASSWORD: survey_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U survey_user -d survey_api"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped

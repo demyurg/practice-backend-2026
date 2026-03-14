@@ -1,0 +1,13 @@
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+docker/postgres-data/
+src/.env
+src/vendor/
+src/node_modules/
+src/public/build/
+src/public/hot
+src/storage/logs/*.log
+src/.phpunit.result.cache
+src/.phpunit.cache/
