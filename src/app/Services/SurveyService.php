@@ -43,4 +43,43 @@ class SurveyService
             throw new ConflictHttpException('Опрос можно изменять или удалять только в статусе draft.');
         }
     }
+
+    public function publish(Survey $survey): Survey
+    {
+        $this->ensureDraft($survey);
+
+        $survey->load('questions.options');
+
+        if ($survey->questions->isEmpty()) {
+            throw new ConflictHttpException('Нельзя опубликовать опрос без вопросов.');
+        }
+
+        foreach ($survey->questions as $question) {
+            if (in_array($question->type, ['single_choice', 'multiple_choice'], true) && $question->options->isEmpty()) {
+                throw new ConflictHttpException("Вопрос {$question->id} должен иметь хотя бы один вариант ответа.");
+            }
+        }
+
+        $survey->update([
+            'status' => 'published',
+            'published_at' => now(),
+            'closed_at' => null,
+        ]);
+
+        return $survey->refresh();
+    }
+
+    public function close(Survey $survey): Survey
+    {
+        if ($survey->status !== 'published') {
+            throw new ConflictHttpException('Закрыть можно только опубликованный опрос.');
+        }
+
+        $survey->update([
+            'status' => 'closed',
+            'closed_at' => now(),
+        ]);
+
+        return $survey->refresh();
+    }
 }
