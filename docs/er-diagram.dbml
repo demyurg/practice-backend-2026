@@ -1,0 +1,71 @@
+Table users {
+  id bigint [pk, increment]
+  name varchar
+  email varchar [unique, not null]
+  password varchar [not null]
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table surveys {
+  id bigint [pk, increment]
+  author_id bigint [not null, ref: > users.id]
+  title varchar [not null]
+  description text
+  status varchar [not null, note: 'draft | published | closed']
+  published_at timestamp
+  closed_at timestamp
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table questions {
+  id bigint [pk, increment]
+  survey_id bigint [not null, ref: > surveys.id]
+  text text [not null]
+  type varchar [not null, note: 'single_choice | multiple_choice | text']
+  position int [not null]
+  is_required boolean [not null, default: true]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (survey_id, position) [unique]
+  }
+}
+
+Table question_options {
+  id bigint [pk, increment]
+  question_id bigint [not null, ref: > questions.id]
+  label varchar [not null]
+  position int [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (question_id, position) [unique]
+  }
+}
+
+Table survey_responses {
+  id bigint [pk, increment]
+  survey_id bigint [not null, ref: > surveys.id]
+  respondent_id bigint [not null, ref: > users.id]
+  submitted_at timestamp [not null]
+  created_at timestamp
+  updated_at timestamp
+
+  indexes {
+    (survey_id, respondent_id) [unique]
+  }
+}
+
+Table answers {
+  id bigint [pk, increment]
+  survey_response_id bigint [not null, ref: > survey_responses.id]
+  question_id bigint [not null, ref: > questions.id]
+  question_option_id bigint [ref: > question_options.id]
+  text_answer text
+  created_at timestamp
+  updated_at timestamp
+}
