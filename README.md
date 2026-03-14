@@ -1,160 +1,161 @@
-# Преддипломная практика — Бэкенд-разработка
+# Survey API
 
-Веб-программирование | 2026
+REST API сервиса опросов и голосований для преддипломной практики по бэкенд-разработке.
 
----
+## О проекте
 
-## О практике
+Survey API позволяет:
 
-Цель практики — самостоятельно спроектировать и реализовать REST API для реального сценария использования. Вы выбираете один из двух проектов, проектируете базу данных и структуру API, пишете код, тесты, документацию и упаковываете всё в Docker.
+- регистрировать и авторизовывать пользователей;
+- создавать опросы и управлять их жизненным циклом;
+- добавлять вопросы типов `single_choice`, `multiple_choice`, `text`;
+- проходить опубликованные опросы;
+- собирать аналитику по результатам;
+- экспортировать результаты в JSON.
 
-**Длительность:** хтобзнал
-**Формат:** еженедельные онлайн-встречи + очные встречи раз в 2 недели
+Один и тот же пользователь может одновременно быть автором своих опросов и респондентом в чужих.
 
----
+## Предметная область
 
-## Проекты
+Система работает со следующими сущностями:
 
-| #   | Проект                                   | Описание                                                           |
-| --- | ---------------------------------------- | ------------------------------------------------------------------ |
-| 1   | [Booking API](./projects/booking-api.md) | Система бронирования ресурсов (переговорки, номера, рабочие места) |
-| 2   | [Survey API](./projects/survey-api.md)   | Сервис опросов и голосований с аналитикой результатов              |
+- `users` — пользователи системы;
+- `surveys` — опросы;
+- `questions` — вопросы внутри опроса;
+- `question_options` — варианты ответов для вопросов с выбором;
+- `survey_responses` — факт прохождения опроса пользователем;
+- `answers` — конкретные ответы респондента.
 
-Выберите один проект и сообщите преподавателю до первой встречи.
+Статусы опроса:
 
----
+- `draft` — черновик, структуру можно менять;
+- `published` — опубликован, доступен для прохождения;
+- `closed` — закрыт, новые ответы не принимаются.
 
-## Стек (на выбор)
+## Роли и доступ
 
-- **PHP** — Laravel
-- **Node.js** — Express.js
-- **Python** — Flask / Django
-- **Go** — Gin / Echo
+- Гость может только зарегистрироваться и войти.
+- Аутентифицированный пользователь может создавать опросы.
+- Автор управляет только своими опросами и видит аналитику только по ним.
+- Респондент может пройти опубликованный опрос только один раз.
 
-База данных: MySQL или PostgreSQL.
+Подробная матрица доступа: [docs/roles-and-permissions.md](docs/roles-and-permissions.md)
 
----
+## Технологический стек
 
-## Чекпоинты
-
-| #   | Тема                       |
-| --- | -------------------------- |
-| 1   | Проектирование и старт     |
-| 2   | Авторизация и базовый CRUD |
-| 3   | Основная бизнес-логика     |
-| 4   | Продвинутый функционал     |
-| 5   | Тесты, Swagger, Docker     |
-| 6   | Финализация и защита       |
-
-Требования к каждому чекпоинту публикуются в начале соответствующей недели.
-
----
-
-## Как работать
-
-1. **Форкните** этот репозиторий
-2. Создайте ветку `dev` — работайте в ней
-3. На каждый чекпоинт открывайте **Merge Request** в свой форк: `dev → main`
-4. Проводится ревью и комментаруется в MR
-
-### Структура вашего репозитория
-
-```
-├── README.md          # Описание проекта, инструкция по запуску
-├── docs/
-│   └── er-diagram.png # ER-диаграмма (или ссылка на dbdiagram.io)
-├── src/               # Код приложения (структура зависит от стека)
-├── tests/             # Автотесты
-├── Dockerfile
-├── docker-compose.yml
-└── .gitignore
-```
-
----
-
-## Требования к сдаче
-
-- [ ] REST API — корректные HTTP-методы и коды ответов
-- [ ] Аутентификация (JWT)
-- [ ] Валидация входных данных
-- [ ] Swagger / OpenAPI документация
-- [ ] Минимум 5 автотестов
-- [ ] Docker — проект запускается через `docker-compose up`
-- [ ] README с описанием и инструкцией по запуску
-- [ ] Осмысленная история коммитов
-
----
-
-## Полезные ссылки
-
-- [Swagger/OpenAPI](https://swagger.io/specification/)
-- [dbdiagram.io](https://dbdiagram.io) — проектирование ER-диаграмм
-- [Postman](https://www.postman.com) — тестирование API
-- [Docker — Getting Started](https://docs.docker.com/get-started/)
-
-## My Project
-
-### Survey API
-
-REST API сервис для создания опросов и голосований.
-
-### Описание проекта
-
-Сервис позволяет пользователям:
-- создавать опросы
-- добавлять вопросы разных типов
-- публиковать опросы
-- проходить опросы
-- просматривать результаты и аналитику
-
-### Технологический стек
-
-- PHP
-- Laravel
+- PHP 8.2+
+- Laravel 12
 - PostgreSQL
-- Docker
+- JWT-аутентификация
+- Docker / Docker Compose
+- PHPUnit
+- OpenAPI / Swagger
 
-### Этап
+## Структура репозитория
 
-Checkpoint 1 — проектирование и старт
+```text
+.
+|-- README.md
+|-- docs/
+|   |-- api-contract.md
+|   |-- database-schema.md
+|   |-- er-diagram.dbml
+|   |-- er-diagram.png
+|   |-- project-audit.md
+|   `-- roles-and-permissions.md
+|-- src/
+|   |-- app/
+|   |-- bootstrap/
+|   |-- config/
+|   |-- database/
+|   |-- public/
+|   |-- resources/
+|   |-- routes/
+|   `-- tests/
+`-- projects/
+```
 
-## API Endpoints
+## Документы checkpoint 1
+
+- Аудит и рабочий план: [docs/project-audit.md](docs/project-audit.md)
+- ER-диаграмма: `docs/er-diagram.png`
+- Описание схемы БД: [docs/database-schema.md](docs/database-schema.md)
+- Матрица ролей: [docs/roles-and-permissions.md](docs/roles-and-permissions.md)
+- API-контракт: [docs/api-contract.md](docs/api-contract.md)
+
+## Список API-эндпоинтов
 
 ### Auth
 
-POST /auth/register  
-POST /auth/login  
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
 ### Surveys
 
-GET /surveys  
-POST /surveys  
-GET /surveys/{id}  
-PUT /surveys/{id}  
-DELETE /surveys/{id}  
+- `GET /api/surveys`
+- `POST /api/surveys`
+- `GET /api/surveys/{id}`
+- `PUT /api/surveys/{id}`
+- `DELETE /api/surveys/{id}`
 
 ### Questions
 
-POST /surveys/{id}/questions  
-PUT /questions/{id}  
-DELETE /questions/{id}  
+- `POST /api/surveys/{id}/questions`
+- `PUT /api/questions/{id}`
+- `DELETE /api/questions/{id}`
 
 ### Options
 
-POST /questions/{id}/options  
-PUT /options/{id}  
-DELETE /options/{id}  
+- `POST /api/questions/{id}/options`
+- `PUT /api/options/{id}`
+- `DELETE /api/options/{id}`
 
-### Survey Lifecycle
+### Survey lifecycle
 
-POST /surveys/{id}/publish  
-POST /surveys/{id}/close  
+- `POST /api/surveys/{id}/publish`
+- `POST /api/surveys/{id}/close`
 
 ### Responses
 
-GET /surveys/{id}/take  
-POST /surveys/{id}/responses  
+- `GET /api/surveys/{id}/take`
+- `POST /api/surveys/{id}/responses`
 
 ### Analytics
 
-GET /surveys/{id}/results
+- `GET /api/surveys/{id}/results`
+- `GET /api/surveys/{id}/results/export`
+
+## Как запустить
+
+На текущем этапе репозиторий приведён к завершённому checkpoint 1: документация и миграции подготовлены, но прикладная логика API, JWT, Docker и тесты ещё находятся в реализации.
+
+Базовые команды для Laravel-проекта в `src/`:
+
+```bash
+cd src
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve
+```
+
+Для целевого сценария проект будет запускаться через Docker Compose с PostgreSQL после завершения следующих этапов.
+
+## Статус реализации
+
+### Уже выполнено
+
+- проведён аудит текущего состояния репозитория;
+- описана предметная область и целевая архитектура;
+- оформлены ER-диаграмма, схема БД, роли и API-контракт;
+- добавлены миграции основных сущностей Survey API.
+
+### В работе
+
+- JWT-аутентификация;
+- CRUD опросов, вопросов и вариантов;
+- жизненный цикл опросов и прохождение;
+- аналитика и экспорт;
+- тесты, OpenAPI и Docker.
