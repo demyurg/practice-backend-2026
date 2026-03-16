@@ -1,0 +1,286 @@
+openapi: 3.0.3
+info:
+  title: Survey API
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8000
+paths:
+  /auth/register:
+    post:
+      summary: Register user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                name:
+                  type: string
+      responses:
+        "201":
+          description: User created
+  /auth/login:
+    post:
+      summary: Login and get JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: JWT token
+  /surveys:
+    post:
+      summary: Create survey
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyCreate"
+      responses:
+        "201":
+          description: Created
+    get:
+      summary: List surveys (filtered)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: filter
+          schema:
+            type: string
+            enum: [my, active, closed]
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of surveys
+  /surveys/{survey_id}:
+    get:
+      summary: Get survey by id (for passing)
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Survey
+    patch:
+      summary: Update survey (draft only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyUpdate"
+      responses:
+        "200":
+          description: Updated
+  /surveys/{survey_id}/publish:
+    post:
+      summary: Publish survey
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Published
+  /surveys/{survey_id}/close:
+    post:
+      summary: Close survey
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Closed
+  /surveys/{survey_id}/questions:
+    post:
+      summary: Add question to survey
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionCreate"
+      responses:
+        "201":
+          description: Question created
+  /questions/{question_id}/choices:
+    post:
+      summary: Add choices to question
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: question_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choices]
+              properties:
+                choices:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "201":
+          description: Choices created
+  /surveys/{survey_id}/responses:
+    post:
+      summary: Submit survey responses
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyResponseCreate"
+      responses:
+        "201":
+          description: Response recorded
+  /surveys/{survey_id}/stats:
+    get:
+      summary: Survey statistics
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Statistics
+  /surveys/{survey_id}/export:
+    get:
+      summary: Export survey results as JSON
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: survey_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Export data
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    SurveyCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+    SurveyUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+    QuestionCreate:
+      type: object
+      required: [text, type, order]
+      properties:
+        text:
+          type: string
+        type:
+          type: string
+          enum: [single, multiple, text]
+        order:
+          type: integer
+    SurveyResponseCreate:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [question_id]
+            properties:
+              question_id:
+                type: integer
+              choice_ids:
+                type: array
+                items:
+                  type: integer
+              text:
+                type: string
