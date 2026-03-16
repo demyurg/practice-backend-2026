@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: survey
+      POSTGRES_PASSWORD: survey
+      POSTGRES_DB: survey_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - survey-db-data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql+psycopg2://survey:survey@db:5432/survey_db
+      JWT_SECRET_KEY: super-secret-key
+      FLASK_APP: src.wsgi
+    ports:
+      - "8000:8000"
+
+volumes:
+  survey-db-data:
+

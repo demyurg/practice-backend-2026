@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+env/
+venv/
+.env
+/migrations/versions/__pycache__/
+*.sqlite3
+*.log
+/.idea/
+/.vscode/
