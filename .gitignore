@@ -1,0 +1,26 @@
+# IDE
+.vscode/
+.idea/
+
+# Laravel
+/src/vendor/
+/src/node_modules/
+/src/.env
+/src/.phpunit.result.cache
+/src/storage/*.key
+/src/storage/logs/
+/src/storage/framework/cache/
+/src/storage/framework/sessions/
+/src/storage/framework/views/
+/src/storage/framework/testing/
+
+# Docker
+docker/php/php.ini
+docker/nginx/default.conf
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
