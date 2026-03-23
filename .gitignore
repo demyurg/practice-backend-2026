@@ -1,0 +1,9 @@
+/src/vendor/
+/src/node_modules/
+/src/.env
+/src/storage/logs/*
+/src/storage/framework/cache/*
+/src/storage/framework/sessions/*
+/src/storage/framework/views/*
+/src/storage/api-docs/*
+!.gitkeep
