@@ -17,7 +17,19 @@ class DanceStyleController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $styles = DanceStyle::query()->paginate($request->integer('per_page', 10));
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortDir = $request->input('sort_dir', 'desc');
+        $allowedSortBy = ['name', 'created_at'];
+        $allowedSortDir = ['asc', 'desc'];
+
+        if (!in_array($sortBy, $allowedSortBy, true)) {
+            $sortBy = 'created_at';
+        }
+        if (!in_array($sortDir, $allowedSortDir, true)) {
+            $sortDir = 'desc';
+        }
+
+        $styles = DanceStyle::query()->orderBy($sortBy, $sortDir)->paginate($request->integer('per_page', 10));
 
         return $this->success([
             'items' => DanceStyleResource::collection($styles->getCollection()),
@@ -56,4 +68,3 @@ class DanceStyleController extends Controller
         return response()->json(null, 204);
     }
 }
-

@@ -17,7 +17,19 @@ class HallController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $halls = Hall::query()->paginate($request->integer('per_page', 10));
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortDir = $request->input('sort_dir', 'desc');
+        $allowedSortBy = ['name', 'capacity', 'created_at'];
+        $allowedSortDir = ['asc', 'desc'];
+
+        if (!in_array($sortBy, $allowedSortBy, true)) {
+            $sortBy = 'created_at';
+        }
+        if (!in_array($sortDir, $allowedSortDir, true)) {
+            $sortDir = 'desc';
+        }
+
+        $halls = Hall::query()->orderBy($sortBy, $sortDir)->paginate($request->integer('per_page', 10));
 
         return $this->success([
             'items' => HallResource::collection($halls->getCollection()),
@@ -56,4 +68,3 @@ class HallController extends Controller
         return response()->json(null, 204);
     }
 }
-

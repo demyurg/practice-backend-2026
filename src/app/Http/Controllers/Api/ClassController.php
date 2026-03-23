@@ -32,7 +32,19 @@ class ClassController extends Controller
 
         $this->applyFilters($query, $request);
 
-        $classes = $query->orderBy('class_date')->orderBy('start_time')->paginate($request->integer('per_page', 10));
+        $sortBy = $request->input('sort_by', 'class_date');
+        $sortDir = $request->input('sort_dir', 'asc');
+        $allowedSortBy = ['class_date', 'start_time', 'price', 'created_at'];
+        $allowedSortDir = ['asc', 'desc'];
+
+        if (!in_array($sortBy, $allowedSortBy, true)) {
+            $sortBy = 'class_date';
+        }
+        if (!in_array($sortDir, $allowedSortDir, true)) {
+            $sortDir = 'asc';
+        }
+
+        $classes = $query->orderBy($sortBy, $sortDir)->orderBy('start_time')->paginate($request->integer('per_page', 10));
 
         return $this->success([
             'items' => ClassResource::collection($classes->getCollection()),

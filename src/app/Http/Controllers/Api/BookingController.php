@@ -23,9 +23,21 @@ class BookingController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortDir = $request->input('sort_dir', 'desc');
+        $allowedSortBy = ['created_at', 'status'];
+        $allowedSortDir = ['asc', 'desc'];
+
+        if (!in_array($sortBy, $allowedSortBy, true)) {
+            $sortBy = 'created_at';
+        }
+        if (!in_array($sortDir, $allowedSortDir, true)) {
+            $sortDir = 'desc';
+        }
+
         $bookings = Booking::query()
             ->with(['danceClass.hall', 'danceClass.danceStyle'])
-            ->latest()
+            ->orderBy($sortBy, $sortDir)
             ->paginate($request->integer('per_page', 10));
 
         return $this->success([
@@ -41,10 +53,22 @@ class BookingController extends Controller
 
     public function my(Request $request): JsonResponse
     {
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortDir = $request->input('sort_dir', 'desc');
+        $allowedSortBy = ['created_at', 'status'];
+        $allowedSortDir = ['asc', 'desc'];
+
+        if (!in_array($sortBy, $allowedSortBy, true)) {
+            $sortBy = 'created_at';
+        }
+        if (!in_array($sortDir, $allowedSortDir, true)) {
+            $sortDir = 'desc';
+        }
+
         $bookings = Booking::query()
             ->where('user_id', $request->user()->id)
             ->with(['danceClass.hall', 'danceClass.danceStyle'])
-            ->latest()
+            ->orderBy($sortBy, $sortDir)
             ->paginate($request->integer('per_page', 10));
 
         return $this->success([
@@ -80,4 +104,3 @@ class BookingController extends Controller
         return response()->json(null, 204);
     }
 }
-
