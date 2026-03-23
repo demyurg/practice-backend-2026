@@ -13,6 +13,7 @@ use App\Support\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ClassController extends Controller
 {
@@ -90,6 +91,13 @@ class ClassController extends Controller
         $data = $request->validated();
 
         if ($this->conflictService->hasConflict($data)) {
+            Log::warning('Отклонено создание занятия из-за пересечения времени', [
+                'hall_id' => $data['hall_id'],
+                'class_date' => $data['class_date'],
+                'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'],
+                'actor_id' => $request->user()?->id,
+            ]);
             return $this->error('В этом зале уже есть занятие с пересечением по времени на указанную дату.', 409);
         }
 
@@ -110,6 +118,14 @@ class ClassController extends Controller
         $data = $request->validated();
 
         if ($this->conflictService->hasConflict($data, $class->id)) {
+            Log::warning('Отклонено обновление занятия из-за пересечения времени', [
+                'class_id' => $class->id,
+                'hall_id' => $data['hall_id'],
+                'class_date' => $data['class_date'],
+                'start_time' => $data['start_time'],
+                'end_time' => $data['end_time'],
+                'actor_id' => $request->user()?->id,
+            ]);
             return $this->error('В этом зале уже есть занятие с пересечением по времени на указанную дату.', 409);
         }
 
@@ -157,4 +173,3 @@ class ClassController extends Controller
         }
     }
 }
-
