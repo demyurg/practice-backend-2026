@@ -1,0 +1,44 @@
+version: '3.9'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dance_booking_app
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./src/.env
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: dance_booking
+      DB_USERNAME: dance_user
+      DB_PASSWORD: dance_password
+      APP_URL: http://localhost:8000
+      L5_SWAGGER_CONST_HOST: http://localhost:8000
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.0
+    container_name: dance_booking_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: dance_booking
+      MYSQL_USER: dance_user
+      MYSQL_PASSWORD: dance_password
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql_data:
